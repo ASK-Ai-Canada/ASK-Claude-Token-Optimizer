@@ -259,8 +259,22 @@ if [ -d "$HOME/.claude" ]; then
 }
 SETTINGSEOF
       ok "hooks wired in $SETTINGS"
+    elif cp "$SETTINGS" "$SETTINGS.before-ask" && python3 - "$SETTINGS" 2>/dev/null <<'WIREEOF'
+import json, sys
+path = sys.argv[1]
+with open(path) as f: cfg = json.load(f)
+hooks = cfg.setdefault("hooks", {})
+for event, name in (("PreToolUse", "ask-rewrite"), ("PostToolUse", "ask-filter")):
+    entries = hooks.setdefault(event, [])
+    if not any(name in h.get("command", "") for e in entries for h in e.get("hooks", [])):
+        entries.append({"matcher": "Bash", "hooks": [{"type": "command", "command": "$HOME/.claude/hooks/%s.sh" % name}]})
+text = json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"
+with open(path, "w") as f: f.write(text)
+WIREEOF
+    then
+      ok "hooks added to $SETTINGS (your previous file: $SETTINGS.before-ask)"
     else
-      say "• $SETTINGS already exists — add hooks manually (see README-LLM-install-guide.md)"
+      say "• could not change $SETTINGS — add hooks manually (see README-LLM-install-guide.md)"
     fi
   fi
 fi
