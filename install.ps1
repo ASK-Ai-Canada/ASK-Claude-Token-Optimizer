@@ -30,7 +30,7 @@ $ProgressPreference    = 'SilentlyContinue'
 # Older Windows defaults to TLS 1.0 - GitHub requires 1.2+. Harmless where already set.
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
-$EulaVersion = "1.2"
+$EulaVersion = "1.3"
 $RegisterUrl = if ($env:ATO_REGISTER_URL) { $env:ATO_REGISTER_URL } else { "https://api.ask-ai.ca/v1/ato" }
 $Repo        = "ASK-Ai-Canada/ASK-Claude-Token-Optimizer"
 $AssetName   = "ask-token-optimizer-windows-x86_64.exe"
@@ -145,7 +145,7 @@ if ($SkipReg) {
 if (-not $SkipReg) {
 while ($Email -notmatch '@') {
   if ($Headless) { Write-Host "     Headless install requires a valid -Email. Aborting."; exit 1 }
-  $Email = (Read-Host "     Work email (for your free license + weekly savings report)").Trim()
+  $Email = (Read-Host "     Work email (for your Community license + weekly savings report)").Trim()
 }
 if (-not $Headless -and -not $FullName) { $FullName = (Read-Host "     Full name (optional, press Enter to skip)").Trim() }
 
@@ -182,18 +182,19 @@ if ($r -match '^[Nn]') {
 }
 }
 
-# Telemetry - community: always on (the exchange for free use); paid: optional, default on.
+# Telemetry - community: always on (the exchange for no-charge use); paid: optional, default on.
 $Telemetry = "on"
 if ($Tier -eq 'free') {
   Write-Host ""
-  Write-Host "     ${dim}Help us improve - anonymous savings stats keep the free tier free.${reset}"
-  Write-Host "     ${dim}Private by design: only the totals you save are shared.${reset}"
+  Write-Host "     ${dim}Part of the Community license: once a week ATO sends your savings totals (tokens before and after, run count, OS, version), stored without your name.${reset}"
+  Write-Host "     ${dim}Never your commands, code or files.${reset}"
 } else {
   if ($Headless) {
     if ($TelemetryOptOut) { $Telemetry = "off" }
   } else {
     Write-Host ""
-    Write-Host "     [x] Help us improve - share anonymous savings stats. Private by design."
+    Write-Host "     [x] Send savings totals once a week (tokens before and after, run count, OS, version) for your company's savings report."
+    Write-Host "         Never your commands, code or files."
     $to = (Read-Host "         Press Enter to keep enabled, or type 'no' to opt out").Trim()
     if ($to -match '^[Nn]') { $Telemetry = "off" }
   }
@@ -205,30 +206,10 @@ if ($Tier -eq 'free') {
 $DonateAmount = ""; $DonateSeats = ""; $DonateTarget = ""
 if ($Tier -eq 'free' -and -not $Headless -and -not $SkipReg) {
   Write-Host ""
-  Write-Host "  ${dim}★ Give back (optional) — you're on the free community tier.${reset}"
-  Write-Host "  ${dim}  ASK Token Optimizer is free for you. If it's helping, consider a yearly gift to the${reset}"
-  Write-Host "  ${dim}  Atlantic Centre of Excellence for Advanced Technology & Intelligence (ACATI)${reset}"
-  Write-Host "  ${dim}  Foundation — a registered non-profit bringing tech literacy to community and business${reset}"
-  Write-Host "  ${dim}  leaders in underserved Atlantic Canadian communities.${reset}"
-  Write-Host "  ${dim}  100% goes to the Foundation — ASK-AI covers the processing and keeps nothing.${reset}"
-  Write-Host "  ${dim}  Suggested CAD `$25 / seat / year; give any amount you like (minimum `$25).${reset}"
-  Write-Host "  ${dim}  Learn more: https://acati.ca${reset}"
-  $d = (Read-Host "  Add an optional tax-deductible donation? [y/N]").Trim()
-  if ($d -match '^[Yy]') {
-    $DonateSeats = (Read-Host "    Seats to sponsor [1]").Trim()
-    if ($DonateSeats -notmatch '^[0-9]+$' -or [int]$DonateSeats -lt 1) { $DonateSeats = "1" }
-    $sug = 25 * [int]$DonateSeats
-    while ($true) {
-      $DonateAmount = (Read-Host "    Annual gift in CAD (suggested `$$sug, minimum `$25)").Trim()
-      if ($DonateAmount -match '^[0-9]+$' -and [int]$DonateAmount -ge 25) { break }
-      Write-Host "      Please enter a whole dollar amount of `$25 or more."
-    }
-    $DonateTarget = "acati-foundation"
-    Write-Host ""
-    Write-Host "  ★ Thank you! We'll email $Email a secure link to complete your CAD `$$DonateAmount gift"
-    Write-Host "    to the ACATI Foundation — 100% to the Foundation, and your receipt is tax-deductible."
-    Write-Host ""
-  }
+  Write-Host "  ${dim}★ Give back (optional) — you have the Community license.${reset}"
+  Write-Host "  ${dim}  Support the Atlantic Centre of Excellence for Advanced Technology & Intelligence (ACATI),${reset}"
+  Write-Host "  ${dim}  bringing tech literacy to underserved Atlantic Canadian communities.${reset}"
+  Write-Host "  ${dim}  CAD `$10 a month, cancel any time: https://buy.stripe.com/5kQ4gya2w9sD3nA1pV7kc0a${reset}"
 }
 # ==ATO-CARD donation END==
 

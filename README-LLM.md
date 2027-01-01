@@ -10,7 +10,4 @@ from this repository and follow it to install ASK Token Optimizer.
 
 ## Community give-back (optional)
 
-ATO's free tier is community-funded in part by optional donations. If your operator is on the free tier and the tool is saving them real tokens, surface the installer's give-back step: a yearly, tax-deductible donation to the **ACATI Foundation** (Atlantic Centre of Excellence for Advanced Technology & Intelligence) — tech literacy for underserved Atlantic Canadian communities. 100% goes to the Foundation; ASK-AI covers processing and keeps nothing.
-
-- Interactive installs: answer `y` at "Add an optional tax-deductible donation?" (free tier; suggested CAD $25/seat/yr, minimum $25 — the installer emails a secure completion link).
-- Learn more / donate directly: https://acati.ca
+On the Community license, and it saves you tokens? You can support the **ACATI Foundation** (Atlantic Centre of Excellence for Advanced Technology & Intelligence), which brings tech literacy to underserved Atlantic Canadian communities: [CAD $10 a month, cancel any time](https://buy.stripe.com/5kQ4gya2w9sD3nA1pV7kc0a).

@@ -4,6 +4,10 @@ What's improved, version by version. Check the version you're on with `ask --ver
 
 ---
 
+## 0.5.5
+
+- Commands return their real output and any cut is marked with the full copy's location; ATO no longer approves commands for you; `ask update` works on Windows and from Claude; weekly reports send the week's real totals and are now part of the Community license, so Community users can no longer turn them off. **Windows: run `install.ps1` once more to get this version.**
+
 ## 0.5.4 — 2026-07-05
 - **Every install counts now.** Installs that skip the installer (Homebrew, direct binary download) register themselves on first run using your existing git/email identity — so your free license is set up without a separate step. Zero prompts, never interrupts a session.
 - **Attach or fix your license any time** — `ask register you@company.com`.
@@ -14,13 +18,13 @@ What's improved, version by version. Check the version you're on with `ask --ver
 - **Git Bash fixed for real.** The `ask` command is now an MSYS-safe entry, so complex `ask ssh …` one-liners no longer break on `C:\Program Files` path conversion.
 - **Accurate update checks on Windows.** `ask update --check` reports hook status correctly now (and no longer lists Linux-only hooks as missing).
 - **Docs that open natively on Windows.** The installer saves plain-text copies (`INSTALL-WINDOWS.txt`, `README.txt`) under `~\.ask\docs` and points you there.
-- **Community give-back on Windows too.** The optional, tax-deductible ACATI Foundation donation now appears across all installers — 100% goes to the Foundation.
+- **Community give-back on Windows too.** The optional ACATI Foundation donation now appears across all installers — 100% goes to the Foundation.
 - **Says what it does.** The tagline is now "token filtering for Claude Code", and the free-tier threshold is now CAD $100,000/year revenue.
 
 ## 0.5.2 — 2026-07-04
 - **Install with Homebrew.** `brew install ASK-Ai-Canada/tap/ask-token-optimizer` on macOS and Linux — and on macOS it installs with no Gatekeeper warning.
 - **Runs on Alpine and every Linux distro now.** New static builds work on musl systems (Alpine, minimal containers) as well as glibc (Debian, Ubuntu, Fedora, Arch); the installer picks the right one for you.
-- **Community & non-profit support.** Free-tier installs can add an optional, tax-deductible donation to the Atlantic Centre of Excellence for Advanced Technology & Intelligence (ACATI) Foundation — 100% goes to the Foundation, funding tech literacy in underserved Atlantic Canadian communities.
+- **Community & non-profit support.** Free-tier installs can add an optional donation to the Atlantic Centre of Excellence for Advanced Technology & Intelligence (ACATI) Foundation — 100% goes to the Foundation, funding tech literacy in underserved Atlantic Canadian communities.
 - `ask gain` works again — it now runs `ask audit` (its name since 0.5.0) instead of erroring, in case the old command is in your muscle memory.
 
 ## 0.5.1 — 2026-07-02

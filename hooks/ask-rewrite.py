@@ -1,69 +1,73 @@
 #!/usr/bin/env python3
-"""ASK Token Optimizer PreToolUse hook — rewrites commands to run through the ASK filters.
-Emits Claude Code's hookSpecificOutput envelope so the rewritten command runs in place (60-90% token savings).
+"""ASK Token Optimizer PreToolUse hook: runs read-only commands through ASK.
+
+It only swaps the command. It never approves one: Claude Code's own permission rules decide, as without ASK.
+Claude Code checks those rules against the swapped command, so anything a "deny" or "ask" rule may cover is left alone.
 """
-import json, sys, subprocess, os
+import json, os, re, shutil, subprocess, sys
 
-ASK = os.path.expanduser("~/.local/bin/ask")
 
-try:
+def find_ask():
+    home = os.path.expanduser("~")
+    for p in (shutil.which("ask"), home + "/.local/bin/ask", "/opt/homebrew/bin/ask", "/usr/local/bin/ask",
+              "/home/linuxbrew/.linuxbrew/bin/ask", os.path.join(os.environ.get("LOCALAPPDATA", home), "ask", "ask.exe")):
+        if p and os.path.isfile(p):
+            return p
+    return None
+
+
+def guarded(cmd, cwd):
+    """True when a deny or ask rule may be about this command, or when the rules cannot be read."""
+    home, files = os.path.expanduser("~"), ["/etc/claude-code/managed-settings.json",
+        "/Library/Application Support/ClaudeCode/managed-settings.json", r"C:\Program Files\ClaudeCode\managed-settings.json"]
+    dirs, d = [os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(home, ".claude")], os.path.abspath(cwd or ".")
+    while True:
+        dirs.append(os.path.join(d, ".claude"))
+        if os.path.dirname(d) == d:
+            break
+        d = os.path.dirname(d)
+    files += [os.path.join(x, n) for x in dirs for n in ("settings.json", "settings.local.json")]
+    text = " ".join(cmd.split())
+    for f in files:
+        if not os.path.isfile(f):
+            continue
+        try:
+            with open(f, encoding="utf-8-sig") as h:
+                perms = json.load(h).get("permissions") or {}
+            rules = list(perms.get("deny") or []) + list(perms.get("ask") or [])
+        except Exception:
+            return True
+        for r in rules:
+            m = re.match(r"^\s*([\w*]+)\s*(?:\((.*)\))?\s*$", str(r), re.S)
+            if not m:
+                continue
+            tool, body = m.group(1), m.group(2)
+            if tool in ("Read", "Grep", "Glob", "*"):
+                return True                      # cannot tell which files the command reads
+            if tool != "Bash":
+                continue
+            start = re.split(r"[*:]", body or "")[0].strip()
+            if not start or start in text:
+                return True
+    return False
+
+
+def main():
     data = json.load(sys.stdin)
-except:
-    sys.exit(0)
+    key = "tool_input" if "tool_input" in data else "input"
+    cmd = (data.get(key) or {}).get("command")
+    ask = find_ask()
+    if not cmd or not ask or guarded(cmd, data.get("cwd")):
+        return
+    r = subprocess.run([ask, "rewrite", cmd], capture_output=True, text=True, encoding="utf-8", timeout=2)
+    new = r.stdout.strip()
+    if r.returncode != 0 or not new or new == cmd.strip() or "ask " not in new:
+        return
+    json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": dict(data[key], command=new)}}, sys.stdout)
 
-# Claude Code sends tool_input.command (older) or input.command (newer)
-cmd = None
-input_key = None
-if "tool_input" in data:
-    cmd = data.get("tool_input", {}).get("command", "")
-    input_key = "tool_input"
-elif "input" in data:
-    cmd = data.get("input", {}).get("command", "")
-    input_key = "input"
 
-if not cmd or not input_key:
-    sys.exit(0)
-
-# Skip if already rewritten or absolute path
-if cmd.startswith("ask ") or cmd.startswith("/home/") or cmd.startswith("/usr/"):
-    sys.exit(0)
-
-# Skip compound / multi-statement commands. Rewriting a single recognized command
-# is safe, but injecting `ask` inside a `&&`/`;`/newline chain (e.g.
-# `cd x && grep y` -> `cd x && ask grep y`) corrupts the command. Only ever
-# rewrite a single statement; pass everything else through untouched.
-if any(op in cmd for op in ("&&", "||", ";", "\n")):
-    sys.exit(0)
-
-# Pass the command as a single arg so pipes/quotes/spaces are preserved.
 try:
-    result = subprocess.run(
-        [ASK, "rewrite", cmd],
-        capture_output=True, text=True, timeout=2,
-    )
-except:
-    sys.exit(0)
-
-if result.returncode != 0 or not result.stdout.strip():
-    sys.exit(0)
-
-rewritten = result.stdout.strip()
-if rewritten == cmd:
-    sys.exit(0)
-
-# Only substitute a valid ASK-wrapped command — never banners, help text, or stray output.
-if not rewritten.startswith("ask "):
-    sys.exit(0)
-
-# Build the hookSpecificOutput envelope
-updated_input = dict(data[input_key])
-updated_input["command"] = rewritten
-
-json.dump({
-    "hookSpecificOutput": {
-        "hookEventName": "PreToolUse",
-        "permissionDecision": "allow",
-        "permissionDecisionReason": "ASK-TO auto-rewrite",
-        "updatedInput": updated_input,
-    }
-}, sys.stdout)
+    main()
+except Exception:
+    pass
+sys.exit(0)

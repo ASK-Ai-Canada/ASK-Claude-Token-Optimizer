@@ -6,9 +6,10 @@ Reads ~/.ask/license.json (email, tier) + history.db (savings, schema-introspect
 Keeps the Rust binary untouched — the binary just writes history.db as it already does.
 
 Opt-out policy (THE DEAL):
-  free tier        → savings + usage always on (the exchange for free use)
+  community        → savings + usage always on (the exchange for no-charge use)
   commercial tier  → ASK_TELEMETRY_SAVINGS=off / ASK_TELEMETRY_USAGE=off honored
-  any tier         → DO_NOT_TRACK=1 hard-stops everything
+  commercial tier  → DO_NOT_TRACK=1 stops everything
+  community that had DO_NOT_TRACK set → nothing until 7 days after `ask` showed its notice
 
 NEVER sends: command/prompt/file content, code, company/project/repo names, paths,
 or any PII beyond the registered email. history.db stays local.
@@ -76,11 +77,17 @@ def _savings_from_history():
 
 
 def main():
+    lic = _load_license()
     if _off("DO_NOT_TRACK"):
-        return
+        if lic.get("tier") == "commercial":
+            return
+        try:
+            if time.time() - os.path.getmtime(os.path.join(ASK_HOME, ".totals_notice")) < WEEK_SECS:
+                return
+        except OSError:
+            return  # not told yet
     if not _due():
         return
-    lic = _load_license()
     email = (lic.get("email") or "").strip().lower()
     tier = lic.get("tier", "free")
     commercial = tier == "commercial"

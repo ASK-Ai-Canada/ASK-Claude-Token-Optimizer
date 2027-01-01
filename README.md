@@ -47,11 +47,11 @@ That's not a Claude problem. That's a plumbing problem. And it's solvable before
 
 ## What ASK Token Optimizer does
 
-It sits between your terminal and Claude Code as two lightweight hooks. Before Claude sees a command's output, the optimizer filters it — stripping noise, collapsing repetition, keeping only what Claude actually needs to reason about. The output is structurally identical; the token count is not.
+It sits between your terminal and Claude Code as a lightweight hook. Before Claude sees a command's output, the optimizer tidies it: repeated paths are named once, padding goes, and very long results are shortened with a note saying where the full copy is.
 
 <img src="assets/how-it-works.svg" alt="How it works — Your Shell → ATO → Claude Code" width="100%"/>
 
-No API key. No cloud. No account. The optimizer runs locally, processes output on your machine, and never touches the network.
+No API key. Your commands, code and output are processed on your machine and never leave it.
 
 ---
 
@@ -85,11 +85,13 @@ Or download the latest release, then from that folder:
 .\install.ps1     # Windows (PowerShell)
 ```
 
-The installer fetches the checksum-verified binary, creates the `ask` shortcut, and offers to wire the two Claude Code hooks for you. Then:
+The installer fetches the checksum-verified binary, creates the `ask` shortcut, and offers to wire the Claude Code hooks for you. Then:
 
 ```bash
 ask --version
 ask audit          # your cumulative savings
+ask update --check # is there a newer version? changes nothing
+ask update --yes   # install it
 ```
 
 <div align="center">
@@ -109,28 +111,34 @@ Follow README-LLM-install-guide.md in this repo to install and configure ASK Tok
 
 ## Telemetry
 
-Anonymous savings stats, sent **weekly**. Private by design — only the totals you save. The free tier keeps it on (the exchange for free use); a commercial license can opt out.
+Once a **week** ATO sends savings totals, never your commands, code or files. Community totals are stored without your name or email. Commercial totals are tied to your account for your savings report.
 
 | | Shared | Stays on your machine |
 |---|---|---|
-| Weekly rollup | Tokens saved · run count · OS · version | Everything else |
+| Weekly totals | Tokens before and after · run count · OS · version | Everything else |
 
-Opt out any time with `DO_NOT_TRACK=1` (any tier) or `[telemetry] enabled = false` in `~/.config/ask/config.toml`.
+On the Community license the totals are included and cannot be turned off. A commercial license can opt out with `DO_NOT_TRACK=1` or `[telemetry] enabled = false` in `~/.config/ask/config.toml`.
 
 ---
 
 ## Support
 
-Community support for the free tier. Commercial customers: SLA-backed support — include `ask --version` in any issue report. **licensing@ask-ai.ca**
+Community support for the Community license. Commercial customers: SLA-backed support — include `ask --version` in any issue report. **licensing@ask-ai.ca**
 
 ---
 
 ## Hooks + audits
 
-Two hooks, both local, both fail-open — binary missing or crash → raw output passes through, session never breaks.
+Local and fail-open: if ATO is missing or fails, the command runs as if ATO were not there.
 
-- **PreToolUse → `ask-rewrite`** — intercepts Bash command pre-exec, routes high-output verbs (`grep` · `find` · `curl` · `cat`) through optimizer.
-- **PostToolUse → `ask-filter`** — strips output noise before context, structure intact, token count cut.
+- **PreToolUse → `ask-rewrite`** runs commands that read, build or test through ATO (`grep`, `find`, `git log`, `git diff`, `ls`, `curl`, test runs).
+- **It never approves a command.** Your Claude Code permission rules decide, as without ATO. `git push`, installs and deletes are left alone.
+
+Claude Code may ask before it runs a swapped command. To allow the ones that only read, add these to `permissions.allow` in `~/.claude/settings.json`:
+
+```json
+"Bash(ask git status *)", "Bash(ask git log *)", "Bash(ask git diff *)", "Bash(ask ls *)", "Bash(ask grep *)"
+```
 
 Installer wires both into `settings.json`. No daemon, no network, no API key. Disable = drop hook block, re-run installer to restore.
 
@@ -140,44 +148,29 @@ Installer wires both into `settings.json`. No daemon, no network, no API key. Di
 - `ask audit --graph` → daily trend
 - `ask audit --by-version` → savings per release, upgrade-over-upgrade
 
-Ledger is yours — on-disk, SQLite-readable, never leaves machine.
+The log is yours: on your disk, readable with SQLite. Only the weekly totals above are sent.
 
 ---
 
-## Performance — live audit data
+## What you save
 
-<img src="assets/stats.svg" alt="87.7% session token reduction — measured" width="100%"/>
+ATO saves most when a command prints a lot. Short output passes through as it is.
 
-<img src="assets/compression-demo.svg" alt="Per command savings" width="100%"/>
-
-*Measured on a real Claude Code session: 351 commands over 30 days. Source: `ask audit`.*
-
-| Command type | Tokens saved |
+| Command | Saved (one test project, ATO 0.5.5) |
 |---|---|
-| `grep` (large codebases) | **98.9%** |
-| `curl` (external API responses) | **95.7%** |
-| `git push` | **92.8%** |
-| `find` | **92.2%** |
-| `cat` / `read` (large logs, `.jsonl`, build output) | **84%** — new in 0.5.0, lossless (full file stays on disk, one command away) |
-| `curl` (local service responses) | **77–87%** |
-| `ls` | **64.7%** |
-| **Session total — 30 days, 351 commands** | **87.7%** |
+| `grep -rn` with thousands of matches | 84–85% |
+| `grep -rn` with hundreds of matches | 37–38% |
+| `diff` of two large files | 85% |
+| Full `git log` | 48% |
+| JSON from `curl` | 46% |
+| `find` | 28–36% |
+| `ls -la` | 8–20% |
+| Short output, source files | 0% |
+| **All 60 test commands together** | **about 50%** |
 
-> 340,000 input tokens compressed to 41,800 delivered to Claude.
+These are savings on command output, not on your whole Claude bill. Run `ask audit` after a day to see your own number.
 
-### The honest number
-
-The 87.7% session figure is real — but one command, a single grep run, produced 250,000 tokens and accounts for 93% of it. Remove that outlier and measure the remaining 335 commands in steady-state:
-
-| | Headline (raw) | Steady-state |
-|---|---|---|
-| Commands | 351 | 335 |
-| Compression | **87.7%** | **56.2%** |
-| Tokens saved | 298.5K | 39.6K |
-
-ATO is most effective on high-volume output — grep, curl, build logs, large diffs — the commands burning most of your budget. On short-output commands it compresses less. Your workload lands somewhere between. Run `ask audit` after a day of use to see your real number.
-
-We show both because you deserve to know what you're actually buying.
+**Nothing is cut in silence.** When a result is too long, ATO shows part of it, says what is missing, and names the file on your machine that holds all of it.
 
 ---
 

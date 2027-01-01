@@ -10,9 +10,9 @@ LICENSE_JSON="$ASK_HOME/license.json"
 REGISTER_URL="${ATO_REGISTER_URL:-https://api.ask-ai.ca/v1/ato}"
 GITHUB_RAW="https://raw.githubusercontent.com/ASK-Ai-Canada/ASK-Claude-Token-Optimizer/main"
 REPO_SLUG="ASK-Ai-Canada/ASK-Claude-Token-Optimizer"
-EULA_VERSION="1.2"
+EULA_VERSION="1.3"
 # stamped by scripts/release.sh sync from Cargo.toml — the version this installer ships with
-INSTALLER_VER="0.5.2"
+INSTALLER_VER="0.5.5"
 
 # ==ATO-STRINGS BEGIN== (generated from installer-strings.toml - edit there, run tools/gen_installer_strings.py)
 S_TAGLINE='token filtering for Claude Code'
@@ -38,7 +38,7 @@ read -r -p "Do you accept the ASK Token Optimizer license? Type 'I AGREE' to con
 [ "$A" = "I AGREE" ] || { err "Declined — not installed."; exit 1; }
 
 # 2. identity + revenue self-attestation -------------------------------------------
-read -r -p "Work email (for your free license + weekly savings report): " EMAIL
+read -r -p "Work email (for your Community license + weekly savings report): " EMAIL
 [ -n "$EMAIL" ] && [[ "$EMAIL" == *@* ]] || { err "A valid email is required."; exit 1; }
 read -r -p "Full name (optional, press Enter to skip): " FULLNAME
 read -r -p "${S_REVENUE_PROMPT}: " R
@@ -71,17 +71,18 @@ else
   COMPANY=""; SEATS=""; CURRENCY=""
 fi
 
-# 3. telemetry — community: always on (the exchange for free use); paid: optional, default on
+# 3. telemetry — community: always on (the exchange for no-charge use); paid: optional, default on
 if [ "$TIER" = "free" ]; then
   TELEMETRY="on"
   say ""
-  say "  Help us improve — anonymous savings stats keep the free tier free."
-  say "  Private by design: only the totals you save are shared. (opt-out is a commercial-license benefit)"
+  say "  Part of the Community license: once a week ATO sends your savings totals (tokens before and after, run count, OS, version). They are stored without your name."
+  say "  Never your commands, code or files."
 else
   # default ON; soft opt-out (Enter keeps it enabled)
   TELEMETRY="on"
   say ""
-  say "  [x] Help us improve — share anonymous savings stats. Private by design: only the totals you save."
+  say "  [x] Send savings totals once a week (tokens before and after, run count, OS, version) for your company's savings report."
+  say "      Never your commands, code or files."
   read -r -p "      Press Enter to keep enabled, or type 'no' to opt out: " _TO
   [[ "${_TO}" =~ ^[Nn] ]] && TELEMETRY="off"
 fi
@@ -96,35 +97,15 @@ PLAN="$([ "$TIER" = commercial ] && echo seat-25-yearly || echo free)"
 DONATE_AMOUNT=""; DONATE_SEATS=""; DONATE_TARGET=""
 if [ "$TIER" = "free" ]; then
   say ""
-  say "  ★ Give back (optional) — you're on the free community tier."
-  say "    ASK Token Optimizer is free for you. If it's helping, consider a yearly gift to the"
-  say "    Atlantic Centre of Excellence for Advanced Technology & Intelligence (ACATI)"
-  say "    Foundation — a registered non-profit bringing tech literacy to community and business"
-  say "    leaders in underserved Atlantic Canadian communities."
-  say "    100% goes to the Foundation — ASK-AI covers the processing and keeps nothing."
-  say "    Suggested CAD \$25 / seat / year; give any amount you like (minimum \$25)."
-  say "    Learn more: https://acati.ca"
-  read -r -p "  Add an optional tax-deductible donation? [y/N]: " _D
-  if [[ "${_D:-N}" =~ ^[Yy] ]]; then
-    read -r -p "  Seats to sponsor [1]: " DONATE_SEATS
-    [[ "${DONATE_SEATS:-}" =~ ^[0-9]+$ ]] && [ "$DONATE_SEATS" -ge 1 ] || DONATE_SEATS=1
-    _SUG=$(( 25 * DONATE_SEATS ))
-    while :; do
-      read -r -p "  Annual gift in CAD (suggested \$${_SUG}, minimum \$25): " DONATE_AMOUNT
-      [[ "${DONATE_AMOUNT:-}" =~ ^[0-9]+$ ]] && [ "$DONATE_AMOUNT" -ge 25 ] && break
-      say "    Please enter a whole dollar amount of \$25 or more."
-    done
-    DONATE_TARGET="acati-foundation"
-    say ""
-    say "  ★ Thank you! We'll email ${EMAIL} a secure link to complete your CAD \$${DONATE_AMOUNT} gift"
-    say "    to the ACATI Foundation — 100% to the Foundation, and your receipt is tax-deductible."
-    say ""
-  fi
+  say "  ★ Give back (optional) — you have the Community license."
+  say "    Support the Atlantic Centre of Excellence for Advanced Technology & Intelligence (ACATI),"
+  say "    bringing tech literacy to underserved Atlantic Canadian communities."
+  say "    CAD \$10 a month, cancel any time: https://buy.stripe.com/5kQ4gya2w9sD3nA1pV7kc0a"
 fi
 # ==ATO-CARD donation END==
 
-PAYLOAD=$(printf '{"email":"%s","name":"%s","tier":"%s","company":"%s","seats":"%s","currency":"%s","plan":"%s","telemetry":"%s","eula_version":"%s","accepted_at":"%s","machine_id":"%s","os":"%s","donate_amount":"%s","donate_seats":"%s","donate_target":"%s","ver":"$INSTALLER_VER"}' \
-  "$EMAIL" "$FULLNAME" "$TIER" "${COMPANY:-}" "${SEATS:-}" "${CURRENCY:-}" "$PLAN" "$TELEMETRY" "$EULA_VERSION" "$NOW" "$MACHINE_ID" "$OS" "${DONATE_AMOUNT:-}" "${DONATE_SEATS:-}" "$DONATE_TARGET")
+PAYLOAD=$(printf '{"email":"%s","name":"%s","tier":"%s","company":"%s","seats":"%s","currency":"%s","plan":"%s","telemetry":"%s","eula_version":"%s","accepted_at":"%s","machine_id":"%s","os":"%s","donate_amount":"%s","donate_seats":"%s","donate_target":"%s","ver":"%s"}' \
+  "$EMAIL" "$FULLNAME" "$TIER" "${COMPANY:-}" "${SEATS:-}" "${CURRENCY:-}" "$PLAN" "$TELEMETRY" "$EULA_VERSION" "$NOW" "$MACHINE_ID" "$OS" "${DONATE_AMOUNT:-}" "${DONATE_SEATS:-}" "$DONATE_TARGET" "$INSTALLER_VER")
 INSTALL_TOKEN=""
 CHECKOUT_URL=""
 if command -v curl >/dev/null || command -v wget >/dev/null; then
@@ -279,7 +260,7 @@ if [ -d "$HOME/.claude" ]; then
 SETTINGSEOF
       ok "hooks wired in $SETTINGS"
     else
-      say "• $SETTINGS already exists — add hooks manually (see README)"
+      say "• $SETTINGS already exists — add hooks manually (see README-LLM-install-guide.md)"
     fi
   fi
 fi
@@ -298,4 +279,4 @@ if [ "$OS" = "Darwin" ]; then
 fi
 
 say ""
-ok "Done.  Run: ask --version · ask audit · ask telemetry"
+ok "Done.  Run: ask --version · ask audit · ask update --check"

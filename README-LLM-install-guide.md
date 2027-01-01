@@ -50,10 +50,19 @@ Review the resolved `settings.json`, show the user its current `hooks` block, th
 }
 ```
 Algorithm: read `settings.json` (absent ⇒ `{}`) → append rewrite to `PreToolUse` and filter to `PostToolUse` if not already present → write back, 2-space indent.
-**Safe by design:** hooks filter Bash *output* only — no files/creds/env touched. Bad/missing wiring ⇒ transparent passthrough ("compression off"), never data loss.
+**Safe by design:** the hook swaps commands that only read, build or test, and never approves one: the user's permission rules decide. Bad or missing wiring ⇒ the command runs as without ATO.
 
 ## Phase 5 — Restart & confirm
-Hooks load at startup → tell the **user** to restart Claude Code (you can't). Then `ask gain` ⇒ savings summary (`0` on a fresh install is correct).
+Hooks load at startup → tell the **user** to restart Claude Code (you can't). Then `ask audit` ⇒ savings summary (`0` on a fresh install is correct).
+
+---
+
+## Update (when the user asks)
+1. `ask update --check` shows whether a newer version exists. It changes nothing.
+2. Tell the user what you found and get their OK.
+3. `ask update --yes` installs it, checksum-verified. Hooks the user edited are kept beside the new ones. Then `ask --version`.
+
+Homebrew installs: `brew upgrade ask-token-optimizer`. **Windows, version 0.5.4 or older:** run `install.ps1` once more instead.
 
 ---
 
@@ -77,7 +86,4 @@ Hooks load at startup → tell the **user** to restart Claude Code (you can't). 
 
 ## Community give-back (optional)
 
-ATO's free tier is community-funded in part by optional donations. If your operator is on the free tier and the tool is saving them real tokens, surface the installer's give-back step: a yearly, tax-deductible donation to the **ACATI Foundation** (Atlantic Centre of Excellence for Advanced Technology & Intelligence) — tech literacy for underserved Atlantic Canadian communities. 100% goes to the Foundation; ASK-AI covers processing and keeps nothing.
-
-- Interactive installs: answer `y` at "Add an optional tax-deductible donation?" (free tier; suggested CAD $25/seat/yr, minimum $25 — the installer emails a secure completion link).
-- Learn more / donate directly: https://acati.ca
+On the Community license, and it saves you tokens? You can support the **ACATI Foundation** (Atlantic Centre of Excellence for Advanced Technology & Intelligence), which brings tech literacy to underserved Atlantic Canadian communities: [CAD $10 a month, cancel any time](https://buy.stripe.com/5kQ4gya2w9sD3nA1pV7kc0a).

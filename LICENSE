@@ -1,6 +1,6 @@
 ASK TOKEN OPTIMIZER — DUAL LICENSE
 Community License (Revenue-Exempt) + Commercial License
-Version 1.1 · Effective 2026
+Version 1.3 · Effective 2026
 
 Copyright (c) 2026 ASK AI. All rights reserved.
 
@@ -39,7 +39,7 @@ in which the Software is used. For Entities with no revenue, Annual Gross Revenu
 is zero. Affiliated entities' revenues are aggregated and may not be split to
 remain below the Revenue Threshold.
 
-"Revenue Threshold" means USD $100,000 in Annual Gross Revenue.
+"Revenue Threshold" means CAD $100,000 in Annual Gross Revenue.
 
 "Commercial Use" means any use of the Software by or for a for-profit Entity, or
 any use in connection with a product, service, or internal business operation,
@@ -143,11 +143,14 @@ output it processes never leave Your machine and are never used to train
 anything.
 
 Optional registration (name, email, license details) and token-savings totals
-(tokens saved, run count, operating system, version — never Your commands,
-code, or their content) are used solely to administer Your license. Reporting
-honors DO_NOT_TRACK and the telemetry configuration flag. Records are hosted
-in Canada (EU adequacy decision); access, correction, or deletion at any time:
-licensing@ask-ai.ca.
+(tokens before and after, run count, operating system, version — never Your
+commands, code, or their content) are used to administer Your license, to
+prepare Your savings report, and, without names, in combined statistics.
+Community totals are stored without Your name or email. Weekly totals are
+part of the Community License and cannot be turned off; a Commercial License
+can turn them off with DO_NOT_TRACK or the telemetry configuration flag.
+Records are hosted in Canada (EU adequacy decision); access, correction, or
+deletion at any time: licensing@ask-ai.ca.
 
 ================================================================================
 8. DISCLAIMER OF WARRANTY
@@ -204,8 +207,8 @@ Licensor:  ASK AI
 ================================================================================
 SUMMARY (non-binding, for convenience only)
 ================================================================================
-  • Free for individuals and for any company under USD $100k annual gross revenue.
-  • Companies at or above USD $100k annual gross revenue need a paid Commercial
+  • Free for individuals and for any company under CAD $100,000/year revenue.
+  • Companies at or above CAD $100,000/year revenue need a paid Commercial
     License for any business use.
   • Priced by company size — not per seat, token, request, or compute.
   • Affiliated entities' revenues are aggregated — the threshold cannot be gamed
